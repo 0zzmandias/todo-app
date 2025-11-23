@@ -1,36 +1,33 @@
 (ns todo.backend.core
   (:require [ring.adapter.jetty :as jetty]
             [reitit.ring :as ring]
-            ;; Importamos os middlewares de JSON e Parâmetros
             [ring.middleware.json :refer [wrap-json-response wrap-json-body]]
             [ring.middleware.keyword-params :refer [wrap-keyword-params]]
             [ring.middleware.params :refer [wrap-params]]
+            ;; 1. Importamos o wrap-cors
+            [ring.middleware.cors :refer [wrap-cors]]
             [todo.backend.handler :as handler])
   (:gen-class))
 
-;; --- 1. Definição das Rotas ---
 (def app-routes
   (ring/router
-   ;; Agrupamos tudo sob "/api"
    [["/api"
      ["/hello" {:get {:handler handler/hello-handler}}]
-     ;; Nova rota "/todos"
      ["/todos"
-      {:get {:handler handler/list-todos-handler}    ;; GET lista
-       :post {:handler handler/create-todo-handler}} ;; POST cria
-      ]]]))
+      {:get {:handler handler/list-todos-handler}
+       :post {:handler handler/create-todo-handler}}]]]))
 
-;; --- 2. Definição da Aplicação (App + Middlewares) ---
 (def app
   (ring/ring-handler
    app-routes
    (ring/create-default-handler)
-   ;; Aqui adicionamos a "linha de montagem" (middlewares)
-   {:middleware [;; 1. Converte respostas (mapas) em JSON string
+   {:middleware [;; 2. Configuramos o CORS (deve ser o primeiro ou um dos primeiros)
+                 [wrap-cors
+                  :access-control-allow-origin [#"http://localhost:8000"]
+                  :access-control-allow-methods [:get :put :post :delete]]
+
                  wrap-json-response
-                 ;; 2. Lê JSON string da requisição e converte em mapa
                  [wrap-json-body {:keywords? true}]
-                 ;; 3. Lida com parâmetros de URL
                  wrap-keyword-params
                  wrap-params]}))
 
