@@ -1,30 +1,43 @@
 (ns todo.backend.core
-  (:require [ring.adapter.jetty :as jetty]    ;; Servidor Jetty
-            [reitit.ring :as ring]            ;; Roteador Reitit
-            [todo.backend.handler :as handler]) ;; Nossas funções
+  (:require [ring.adapter.jetty :as jetty]
+            [reitit.ring :as ring]
+            ;; Importamos os middlewares de JSON e Parâmetros
+            [ring.middleware.json :refer [wrap-json-response wrap-json-body]]
+            [ring.middleware.keyword-params :refer [wrap-keyword-params]]
+            [ring.middleware.params :refer [wrap-params]]
+            [todo.backend.handler :as handler])
   (:gen-class))
 
 ;; --- 1. Definição das Rotas ---
 (def app-routes
   (ring/router
-   ;; Quando alguém acessar "/api/hello" (GET), chame hello-handler
-   [["/api/hello" {:get {:handler handler/hello-handler}}]]))
+   ;; Agrupamos tudo sob "/api"
+   [["/api"
+     ["/hello" {:get {:handler handler/hello-handler}}]
+     ;; Nova rota "/todos"
+     ["/todos"
+      {:get {:handler handler/list-todos-handler}    ;; GET lista
+       :post {:handler handler/create-todo-handler}} ;; POST cria
+      ]]]))
 
-;; --- 2. Definição da Aplicação (App) ---
+;; --- 2. Definição da Aplicação (App + Middlewares) ---
 (def app
   (ring/ring-handler
-   app-routes ;; Nossas rotas
-   (ring/create-default-handler) ;; Handler padrão para 404 (Not Found)
-   ))
+   app-routes
+   (ring/create-default-handler)
+   ;; Aqui adicionamos a "linha de montagem" (middlewares)
+   {:middleware [;; 1. Converte respostas (mapas) em JSON string
+                 wrap-json-response
+                 ;; 2. Lê JSON string da requisição e converte em mapa
+                 [wrap-json-body {:keywords? true}]
+                 ;; 3. Lida com parâmetros de URL
+                 wrap-keyword-params
+                 wrap-params]}))
 
-;; --- 3. Função para Iniciar o Servidor ---
 (defn start-server [port]
   (println (str "Servidor iniciado na porta " port))
-  ;; :join? false é importante para não bloquear o terminal se rodar via REPL
   (jetty/run-jetty #'app {:port port :join? false}))
 
-;; --- 4. Ponto de Entrada Principal (-main) ---
 (defn -main [& args]
-  ;; Pega a porta dos argumentos ou usa 3000 como padrão
   (let [port (Integer/parseInt (or (first args) "3000"))]
     (start-server port)))
