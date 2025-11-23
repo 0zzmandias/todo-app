@@ -4,9 +4,10 @@
             [ring.middleware.json :refer [wrap-json-response wrap-json-body]]
             [ring.middleware.keyword-params :refer [wrap-keyword-params]]
             [ring.middleware.params :refer [wrap-params]]
-            ;; 1. Importamos o wrap-cors
             [ring.middleware.cors :refer [wrap-cors]]
-            [todo.backend.handler :as handler])
+            [todo.backend.handler :as handler]
+            ;; Adicionamos o DB aqui para poder inicializá-lo
+            [todo.backend.db :as db])
   (:gen-class))
 
 (def app-routes
@@ -21,11 +22,9 @@
   (ring/ring-handler
    app-routes
    (ring/create-default-handler)
-   {:middleware [;; 2. Configuramos o CORS (deve ser o primeiro ou um dos primeiros)
-                 [wrap-cors
+   {:middleware [[wrap-cors
                   :access-control-allow-origin [#"http://localhost:8000"]
                   :access-control-allow-methods [:get :put :post :delete]]
-
                  wrap-json-response
                  [wrap-json-body {:keywords? true}]
                  wrap-keyword-params
@@ -37,4 +36,8 @@
 
 (defn -main [& args]
   (let [port (Integer/parseInt (or (first args) "3000"))]
+    ;; --- NOVIDADE: Inicializa o banco antes de subir o servidor ---
+    (db/initialize-database!)
+    (println "Banco de dados inicializado.")
+
     (start-server port)))

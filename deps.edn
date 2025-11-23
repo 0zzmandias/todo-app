@@ -7,8 +7,13 @@
   ring/ring-jetty-adapter {:mvn/version "1.12.2"}
   ring/ring-json {:mvn/version "0.5.1"}
   metosin/reitit-ring {:mvn/version "0.7.0"}
-  ;; Adicione esta linha:
   ring-cors/ring-cors {:mvn/version "0.1.13"}
+
+  ;; --- Banco de Dados (NOVAS) ---
+  ;; Biblioteca genérica de JDBC para Clojure
+  com.github.seancorfield/next.jdbc {:mvn/version "1.3.939"}
+  ;; O Driver específico do SQLite
+  org.xerial/sqlite-jdbc {:mvn/version "3.46.0.0"}
 
   ;; --- Frontend ---
   thheller/shadow-cljs {:mvn/version "2.26.2"}

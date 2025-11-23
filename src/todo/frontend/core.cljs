@@ -12,6 +12,7 @@
 
 (def api-url "http://localhost:3000/api")
 
+;; --- Função Auxiliar para Fetch ---
 (defn fetch-json [url options]
   (-> (js/fetch url (clj->js options))
       (.then (fn [response]
@@ -19,6 +20,8 @@
                  (.json response)
                  (throw (js/Error. (str "HTTP error: " (.-status response)))))))
       (.then #(js->clj % :keywordize-keys true))))
+
+;; --- Funções de API (GET e POST) ---
 
 (defn get-todos []
   (swap! app-state assoc :loading true :error nil)
@@ -29,20 +32,19 @@
       (catch js/Error e
         (swap! app-state assoc :error (.-message e) :loading false)))))
 
-;; --- NOVA FUNÇÃO: Criar via API (POST) ---
 (defn create-todo [todo-data]
   (swap! app-state assoc :loading true :error nil)
   (go
     (try
-      ;; Faz o POST enviando JSON
       (<p! (fetch-json (str api-url "/todos")
                        {:method "POST"
                         :headers {"Content-Type" "application/json"}
                         :body (js/JSON.stringify (clj->js todo-data))}))
-      ;; Se deu certo, recarrega a lista inteira
-      (get-todos)
+      (get-todos) ;; Recarrega a lista
       (catch js/Error e
         (swap! app-state assoc :error (.-message e) :loading false)))))
+
+;; --- Componentes ---
 
 (defn todo-form []
   [:div.todo-input
@@ -53,21 +55,22 @@
      :on-change #(swap! app-state assoc :input-text (-> % .-target .-value))}]
    [:button
     {:on-click (fn []
-                 ;; Chama a função da API
                  (create-todo {:title (:input-text @app-state)})
-                 ;; Limpa o input
                  (swap! app-state assoc :input-text ""))}
     "Adicionar"]])
 
+;; --- AQUI ESTÁ A MUDANÇA CRUCIAL ---
+;; Agora lemos :todos/id e :todos/title porque o banco SQL retorna assim.
 (defn todo-list []
   [:ul.todo-list
    (for [todo (:todos @app-state)]
-     ^{:key (:id todo)}
-     [:li.todo-item (:title todo)])])
+     ^{:key (:todos/id todo)}      ;; Antes era (:id todo)
+     [:li.todo-item
+      (:todos/title todo)])])      ;; Antes era (:title todo)
 
 (defn app []
   [:div.todo-app
-   [:h1 "Todo App (Full Stack)"]
+   [:h1 "Todo App (SQLite)"]
    (when (:loading @app-state) [:p "Carregando..."])
    (when-let [err (:error @app-state)]
      [:p {:style {:color "red"}} "Erro: " err])
