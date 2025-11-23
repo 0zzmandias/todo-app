@@ -1,0 +1,14 @@
+{:deps true ;; Usa as dependências do deps.edn
+
+ :builds
+ {:app ;; Nome do nosso build
+  {:target :browser
+   :output-dir "resources/public/js" ;; Onde salvar o JS compilado
+   :asset-path "/js"
+   ;; Onde começa nosso código (vamos criar esse arquivo já já)
+   :modules {:main {:init-fn todo.frontend.core/init}}
+
+   ;; Servidor de desenvolvimento (Frontend na porta 8000)
+   :devtools
+   {:http-root "resources/public"
+    :http-port 8000}}}}
