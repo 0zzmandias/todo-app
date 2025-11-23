@@ -12,7 +12,6 @@
 
 (def api-url "http://localhost:3000/api")
 
-;; --- Função Auxiliar para Fetch ---
 (defn fetch-json [url options]
   (-> (js/fetch url (clj->js options))
       (.then (fn [response]
@@ -21,7 +20,7 @@
                  (throw (js/Error. (str "HTTP error: " (.-status response)))))))
       (.then #(js->clj % :keywordize-keys true))))
 
-;; --- Funções de API (GET e POST) ---
+;; --- Funções de API ---
 
 (defn get-todos []
   (swap! app-state assoc :loading true :error nil)
@@ -40,9 +39,30 @@
                        {:method "POST"
                         :headers {"Content-Type" "application/json"}
                         :body (js/JSON.stringify (clj->js todo-data))}))
-      (get-todos) ;; Recarrega a lista
+      (get-todos)
       (catch js/Error e
         (swap! app-state assoc :error (.-message e) :loading false)))))
+
+(defn toggle-todo [id]
+  (go
+    (try
+      (<p! (fetch-json (str api-url "/todos/" id "/toggle")
+                       {:method "POST"}))
+      (get-todos)
+      (catch js/Error e
+        (swap! app-state assoc :error (.-message e) :loading false)))))
+
+;; --- NOVA FUNÇÃO: DELETE ---
+(defn delete-todo [id]
+  ;; Confirmar antes de deletar é uma boa prática
+  (when (js/confirm "Tem certeza que deseja apagar esta tarefa?")
+    (go
+      (try
+        (<p! (fetch-json (str api-url "/todos/" id)
+                         {:method "DELETE"}))
+        (get-todos) ;; Recarrega a lista
+        (catch js/Error e
+          (swap! app-state assoc :error (.-message e) :loading false))))))
 
 ;; --- Componentes ---
 
@@ -59,18 +79,28 @@
                  (swap! app-state assoc :input-text ""))}
     "Adicionar"]])
 
-;; --- AQUI ESTÁ A MUDANÇA CRUCIAL ---
-;; Agora lemos :todos/id e :todos/title porque o banco SQL retorna assim.
 (defn todo-list []
   [:ul.todo-list
    (for [todo (:todos @app-state)]
-     ^{:key (:todos/id todo)}      ;; Antes era (:id todo)
+     ^{:key (:todos/id todo)}
      [:li.todo-item
-      (:todos/title todo)])])      ;; Antes era (:title todo)
+      {:class (when (= 1 (:todos/completed todo)) "completed")}
+
+      [:input.todo-checkbox
+       {:type "checkbox"
+        :checked (not= 0 (:todos/completed todo))
+        :on-change #(toggle-todo (:todos/id todo))}]
+
+      (:todos/title todo)
+
+      ;; --- BOTÃO AGORA FUNCIONAL ---
+      [:button.delete-btn
+       {:on-click #(delete-todo (:todos/id todo))}
+       "X"]])])
 
 (defn app []
   [:div.todo-app
-   [:h1 "Todo App (SQLite)"]
+   [:h1 "Todo App (Final)"]
    (when (:loading @app-state) [:p "Carregando..."])
    (when-let [err (:error @app-state)]
      [:p {:style {:color "red"}} "Erro: " err])

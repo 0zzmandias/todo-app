@@ -1,37 +1,32 @@
 (ns todo.backend.handler
   "Este namespace define nossas 'funções de resposta' (Handlers)."
-  (:require [todo.backend.db :as db]     ;; Acesso ao nosso banco
-            [clojure.string :as str]))   ;; Útil para validação
+  (:require [todo.backend.db :as db]
+            [clojure.string :as str]))
 
-;; Mantemos o Hello World para teste
-(defn hello-handler
-  [_request]
-  {:status 200
-   :body "Hello, World!"})
+(defn hello-handler [_request]
+  {:status 200 :body "Hello, World!"})
 
-;; --- Novo Handler: Listar Tarefas (GET) ---
-(defn list-todos-handler
-  "Handler para a rota GET /api/todos."
-  [_request]
-  ;; Chama nossa função de banco e coloca o resultado no 'body'
+(defn list-todos-handler [_request]
   {:status 200
    :body {:todos (db/get-all-todos)}})
 
-;; --- Novo Handler: Criar Tarefa (POST) ---
-(defn create-todo-handler
-  "Handler para a rota POST /api/todos."
-  [request]
-  ;; :body será um mapa Clojure criado automaticamente pelo middleware (que faremos a seguir)
-  ;; a partir do JSON enviado pelo usuário.
+(defn create-todo-handler [request]
   (let [todo-data (:body request)
         title (:title todo-data)]
-
-    ;; Validação simples: O título é obrigatório
     (if (and title (not (str/blank? title)))
-      ;; Sucesso!
       (let [new-todo (db/create-todo todo-data)]
-        {:status 201 ;; Created
-         :body new-todo})
-      ;; Erro
-      {:status 400 ;; Bad Request
-       :body {:error "O 'título' (title) é obrigatório"}})))
+        {:status 201 :body new-todo})
+      {:status 400 :body {:error "O 'título' (title) é obrigatório"}})))
+
+(defn toggle-todo-handler [request]
+  (let [id (-> request :path-params :id Integer/parseInt)]
+    (if-let [updated-todo (db/toggle-todo! id)]
+      {:status 200 :body updated-todo}
+      {:status 404 :body {:error "Todo não encontrado"}})))
+
+;; --- NOVO HANDLER: DELETAR ---
+(defn delete-todo-handler [request]
+  (let [id (-> request :path-params :id Integer/parseInt)]
+    (db/delete-todo! id)
+    ;; Retornamos 200 (OK) com um corpo simples de sucesso
+    {:status 200 :body {:success true}}))

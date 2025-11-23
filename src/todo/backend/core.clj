@@ -6,7 +6,6 @@
             [ring.middleware.params :refer [wrap-params]]
             [ring.middleware.cors :refer [wrap-cors]]
             [todo.backend.handler :as handler]
-            ;; Adicionamos o DB aqui para poder inicializá-lo
             [todo.backend.db :as db])
   (:gen-class))
 
@@ -16,7 +15,14 @@
      ["/hello" {:get {:handler handler/hello-handler}}]
      ["/todos"
       {:get {:handler handler/list-todos-handler}
-       :post {:handler handler/create-todo-handler}}]]]))
+       :post {:handler handler/create-todo-handler}}]
+
+     ["/todos/:id/toggle"
+      {:post {:handler handler/toggle-todo-handler}}]
+
+     ;; --- NOVA ROTA PARA DELETE ---
+     ["/todos/:id"
+      {:delete {:handler handler/delete-todo-handler}}]]]))
 
 (def app
   (ring/ring-handler
@@ -36,8 +42,6 @@
 
 (defn -main [& args]
   (let [port (Integer/parseInt (or (first args) "3000"))]
-    ;; --- NOVIDADE: Inicializa o banco antes de subir o servidor ---
     (db/initialize-database!)
     (println "Banco de dados inicializado.")
-
     (start-server port)))
